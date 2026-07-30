@@ -38,9 +38,10 @@ public:
     }
 
     bool init() override {
+        std::scoped_lock lock(mutex_);
         running_ = true;
         samples_.clear();
-        samples_.reserve(4096);
+        samples_.reserve(capacity_);
         return true;
     }
 
@@ -50,11 +51,17 @@ public:
 
     [[nodiscard]] bool is_running() const noexcept override { return running_; }
 
+    void set_capacity(std::size_t n) noexcept { capacity_ = n; }
+
     void record_us(double us) {
         if (!running_ || us < 0) {
             return;
         }
         std::scoped_lock lock(mutex_);
+        // Avoid realloc spikes: drop once capacity is reached.
+        if (samples_.size() >= samples_.capacity()) {
+            return;
+        }
         samples_.push_back(us);
     }
 
@@ -169,6 +176,7 @@ private:
 
     mutable std::mutex mutex_;
     std::vector<double> samples_;
+    std::size_t capacity_{131072};
     bool running_{false};
 };
 

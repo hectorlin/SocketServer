@@ -21,8 +21,9 @@ struct ClientConnection {
     std::uint16_t peer_port{0};
 };
 
-using MessageHandler =
-    std::function<void(const ClientConnection& client, std::string_view payload)>;
+using MessageHandler = std::function<void(const ClientConnection& client,
+                                              std::string_view payload,
+                                              std::string& response)>;
 
 class ConnectionManagerService final
     : public core::IService,
@@ -118,9 +119,11 @@ public:
         return out;
     }
 
-    void dispatch_message(const ClientConnection& client, std::string_view payload) {
+    void dispatch_message(const ClientConnection& client,
+                          std::string_view payload,
+                          std::string& response) {
         if (handler_) {
-            handler_(client, payload);
+            handler_(client, payload, response);
         }
     }
 

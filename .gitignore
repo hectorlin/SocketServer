@@ -9,3 +9,4 @@ build/
 .vscode/
 /cmake-build-*/
 latency_report.json
+client_latency_report.json

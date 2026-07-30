@@ -20,4 +20,17 @@ target_compile_options(socket_server PRIVATE
     -Werror=return-type
 )
 
-install(TARGETS socket_server RUNTIME DESTINATION bin)
+add_executable(socket_client
+    src/client.cpp
+)
+
+target_include_directories(socket_client PRIVATE ${CMAKE_SOURCE_DIR}/include)
+
+target_compile_options(socket_client PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Werror=return-type
+)
+
+install(TARGETS socket_server socket_client RUNTIME DESTINATION bin)

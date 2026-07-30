@@ -238,12 +238,13 @@ void SocketServerService::handle_client_readable(int fd) {
     }
 
     buffer.resize(static_cast<std::size_t>(n));
-    // Internal latency: post-recv processing through echo send.
+    // Internal latency: post-recv processing through echo/order response send.
     {
         ScopedLatencyTimer timer;
         log.debug("client #{} sent {} bytes", maybe->id, n);
-        conns.dispatch_message(*maybe, buffer);
-        send_all(fd, buffer);
+        std::string response{buffer};
+        conns.dispatch_message(*maybe, buffer, response);
+        send_all(fd, response);
     }
 }
 
