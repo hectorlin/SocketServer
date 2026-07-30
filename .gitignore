@@ -1,4 +1,4 @@
-/build/
+build/
 /.cache/
 /compile_commands.json
 *.o
@@ -8,3 +8,4 @@
 .idea/
 .vscode/
 /cmake-build-*/
+latency_report.json

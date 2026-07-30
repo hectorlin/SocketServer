@@ -1,6 +1,7 @@
 #include "core/ServiceLocator.hpp"
 #include "services/ConfigService.hpp"
 #include "services/ConnectionManagerService.hpp"
+#include "services/LatencyService.hpp"
 #include "services/LoggerService.hpp"
 #include "services/SocketServerService.hpp"
 
@@ -28,6 +29,7 @@ int main(int argc, char* argv[]) {
     using core::ServiceLocator;
     using services::ConfigService;
     using services::ConnectionManagerService;
+    using services::LatencyService;
     using services::LoggerService;
     using services::LogLevel;
     using services::SocketServerService;
@@ -48,6 +50,7 @@ int main(int argc, char* argv[]) {
     // Registration order = init order; shutdown is reverse.
     locator.register_service<LoggerService>();
     locator.register_service<ConfigService>();
+    locator.register_service<LatencyService>();
     locator.register_service<ConnectionManagerService>();
     locator.register_service<SocketServerService>();
 
@@ -87,6 +90,20 @@ int main(int argc, char* argv[]) {
     }
 
     logger.info("Shutdown requested");
+
+    auto& latency = locator.get<LatencyService>();
+    const auto report = latency.report();
+    logger.info(
+        "latency samples={} min={:.2f}us p50={:.2f}us p90={:.2f}us "
+        "p99={:.2f}us max={:.2f}us mean={:.2f}us",
+        report.samples, report.min_us, report.p50_us, report.p90_us,
+        report.p99_us, report.max_us, report.mean_us);
+    if (!latency.write_json("latency_report.json")) {
+        logger.warn("failed to write latency_report.json");
+    } else {
+        logger.info("wrote latency_report.json ({} samples)", report.samples);
+    }
+
     locator.shutdown_all();
     return EXIT_SUCCESS;
 }

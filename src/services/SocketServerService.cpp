@@ -2,6 +2,7 @@
 
 #include "services/ConfigService.hpp"
 #include "services/ConnectionManagerService.hpp"
+#include "services/LatencyService.hpp"
 #include "services/LoggerService.hpp"
 
 #include <arpa/inet.h>
@@ -237,11 +238,13 @@ void SocketServerService::handle_client_readable(int fd) {
     }
 
     buffer.resize(static_cast<std::size_t>(n));
-    log.debug("client #{} sent {} bytes", maybe->id, n);
-    conns.dispatch_message(*maybe, buffer);
-
-    // Default behavior: echo line back.
-    send_all(fd, buffer);
+    // Internal latency: post-recv processing through echo send.
+    {
+        ScopedLatencyTimer timer;
+        log.debug("client #{} sent {} bytes", maybe->id, n);
+        conns.dispatch_message(*maybe, buffer);
+        send_all(fd, buffer);
+    }
 }
 
 void SocketServerService::close_client(int fd) {
