@@ -27,7 +27,7 @@ struct Options {
     std::size_t count{3000};
     std::string symbol{"AAPL"};
     std::int64_t quantity{100};
-    std::int64_t price{15'000'000'000};  // scaled
+    std::int64_t price{15'000'000'000};
     std::string out_json{"client_latency_report.json"};
 };
 
@@ -217,7 +217,7 @@ Report build_report(std::vector<double> samples,
 }
 
 void print_report(const Report& r, const Options& opt) {
-    std::cout << "\n=== client.cpp ProcessOrder latency report ===\n";
+    std::cout << "\n=== ProcessOrder RTT ===\n";
     std::cout << "target=" << opt.host << ":" << opt.port
               << " frame=" << services::kProcessOrderSize << "B"
               << " symbol=" << opt.symbol << "\n";
@@ -238,7 +238,7 @@ void print_report(const Report& r, const Options& opt) {
             100.0 * static_cast<double>(count) / static_cast<double>(r.samples);
         std::cout << "  " << bucket << ": " << count << " (" << pct << "%)\n";
     }
-    std::cout << "==============================================\n";
+    std::cout << "================================\n";
 }
 
 bool write_json(const Report& r, const Options& opt) {
@@ -248,7 +248,7 @@ bool write_json(const Report& r, const Options& opt) {
     }
     out << "{\n";
     out << "  \"metric\": \"client_process_order_rtt_us\",\n";
-    out << "  \"definition\": \"send 256B ProcessOrder -> recv 256B response\",\n";
+    out << "  \"definition\": \"256B ProcessOrder RTT\",\n";
     out << "  \"client\": \"client.cpp\",\n";
     out << "  \"host\": \"" << opt.host << "\",\n";
     out << "  \"port\": " << opt.port << ",\n";

@@ -4,7 +4,6 @@
 #include "core/Singleton.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cstdint>
 #include <cstring>
 #include <mutex>
@@ -17,7 +16,6 @@
 namespace services {
 
 inline constexpr std::size_t kProcessOrderSize = 256;
-/// Wire magic 'ORD1' (little-endian uint32).
 inline constexpr std::uint32_t kProcessOrderMagic = 0x3144524Fu;
 
 enum class OrderSide : std::uint8_t {
@@ -37,25 +35,24 @@ enum class OrderStatus : std::uint8_t {
     Filled = 3,
 };
 
-/// Fixed 256-byte process-order wire/layout struct (packed).
 #pragma pack(push, 1)
 struct ProcessOrder {
-    std::uint32_t magic{kProcessOrderMagic};  // 4
-    std::uint16_t version{1};                 // 2
-    std::uint16_t flags{0};                   // 2
-    std::uint64_t order_id{0};                // 8
-    std::uint64_t client_id{0};               // 8
-    std::uint64_t timestamp_ns{0};            // 8
-    char symbol[16]{};                        // 16
-    OrderSide side{OrderSide::Buy};           // 1
-    OrderType type{OrderType::Limit};         // 1
-    OrderStatus status{OrderStatus::New};     // 1
-    std::uint8_t reserved0{0};                // 1
-    std::int64_t quantity{0};                 // 8
-    std::int64_t price{0};                    // 8  (scaled, e.g. 1e8)
-    char account[32]{};                       // 32
-    char note[64]{};                          // 64
-    std::uint8_t reserved[92]{};              // 92 → total 256
+    std::uint32_t magic{kProcessOrderMagic};
+    std::uint16_t version{1};
+    std::uint16_t flags{0};
+    std::uint64_t order_id{0};
+    std::uint64_t client_id{0};
+    std::uint64_t timestamp_ns{0};
+    char symbol[16]{};
+    OrderSide side{OrderSide::Buy};
+    OrderType type{OrderType::Limit};
+    OrderStatus status{OrderStatus::New};
+    std::uint8_t reserved0{0};
+    std::int64_t quantity{0};
+    std::int64_t price{0};
+    char account[32]{};
+    char note[64]{};
+    std::uint8_t reserved[92]{};
 };
 #pragma pack(pop)
 
@@ -123,7 +120,6 @@ public:
     void set_capacity(std::size_t n) noexcept { capacity_ = n; }
     void set_store_orders(bool enabled) noexcept { store_orders_ = enabled; }
 
-    /// Validate and accept/reject an order. Optionally stores by order_id.
     [[nodiscard]] ProcessOrder process(ProcessOrder order) {
         if (!running_) {
             order.status = OrderStatus::Rejected;
@@ -166,7 +162,6 @@ public:
         return order;
     }
 
-    /// Process raw 256-byte payload; nullopt if not a ProcessOrder frame.
     [[nodiscard]] std::optional<ProcessOrder> process_bytes(std::string_view bytes) {
         auto parsed = parse_process_order(bytes);
         if (!parsed) {

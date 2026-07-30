@@ -16,11 +16,8 @@ struct ServerConfig {
     int backlog{128};
     std::size_t max_clients{1024};
     std::size_t recv_buffer_size{4096};
-    /// Pre-reserve OrderService map buckets to avoid rehash spikes.
     std::size_t order_capacity{131072};
-    /// Pre-reserve LatencyService sample vector capacity.
     std::size_t latency_capacity{131072};
-    /// If false, accept/reject without storing orders (hot-path bench mode).
     bool store_orders{true};
 };
 
@@ -34,7 +31,6 @@ public:
     }
 
     bool init() override {
-        // Defaults; override via apply_cli / set.
         running_ = true;
         return true;
     }
@@ -65,7 +61,6 @@ public:
         return it == options_.end() ? fallback : it->second;
     }
 
-    /// Apply common CLI flags: --host, --port, --backlog, ...
     void apply_cli(int argc, char* argv[]) {
         for (int i = 1; i < argc; ++i) {
             const std::string_view arg{argv[i]};

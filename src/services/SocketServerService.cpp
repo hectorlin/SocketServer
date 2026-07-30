@@ -45,7 +45,7 @@ bool SocketServerService::init() {
     }
 
     if (!set_nonblocking(listen_fd_)) {
-        log.error("failed to set listen socket non-blocking");
+        log.error("listen socket non-blocking failed");
         ::close(listen_fd_);
         listen_fd_ = -1;
         return false;
@@ -75,7 +75,7 @@ bool SocketServerService::init() {
         return false;
     }
 
-    log.info("SocketServer listening on {}:{}", cfg.host, cfg.port);
+    log.info("listening {}:{}", cfg.host, cfg.port);
     return true;
 }
 
@@ -85,7 +85,7 @@ bool SocketServerService::start() {
     }
     running_ = true;
     worker_ = std::thread([this] { event_loop(); });
-    LoggerService::instance().info("SocketServer event loop started");
+    LoggerService::instance().info("event loop started");
     return true;
 }
 
@@ -111,14 +111,13 @@ void SocketServerService::shutdown() {
         ::close(listen_fd_);
         listen_fd_ = -1;
     }
-    LoggerService::instance().info("SocketServerService shut down");
+    LoggerService::instance().info("shut down");
 }
 
 bool SocketServerService::is_running() const noexcept { return running_; }
 
 void SocketServerService::event_loop() {
     auto& log = LoggerService::instance();
-    auto& cfg = ConfigService::instance().server();
 
     while (running_) {
         std::vector<pollfd> pfds;
@@ -143,7 +142,7 @@ void SocketServerService::event_loop() {
         }
 
         if (pfds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) {
-            log.error("listen socket error/hangup");
+            log.error("listen socket error");
             break;
         }
         if (pfds[0].revents & POLLIN) {
@@ -160,9 +159,6 @@ void SocketServerService::event_loop() {
                 handle_client_readable(pfds[i].fd);
             }
         }
-
-        // Soft cap awareness — logged occasionally via count vs max.
-        (void)cfg;
     }
 
     running_ = false;
@@ -186,7 +182,7 @@ void SocketServerService::accept_client() {
         }
 
         if (!set_nonblocking(fd)) {
-            log.warn("failed to set client fd {} non-blocking; closing", fd);
+            log.warn("non-blocking failed fd={}, closing", fd);
             ::close(fd);
             continue;
         }
@@ -197,15 +193,14 @@ void SocketServerService::accept_client() {
 
         auto conn = conns.add(fd, ip, port);
         if (!conn) {
-            log.warn("max clients reached; rejecting {}:{}", ip, port);
+            log.warn("max clients, reject {}:{}", ip, port);
             const std::string_view msg = "ERR max clients\n";
             send_all(fd, msg);
             ::close(fd);
             continue;
         }
 
-        log.info("client #{} connected from {}:{} (fd={})", conn->id,
-                 std::string_view{ip}, port, fd);
+        log.info("client #{} {}:{} fd={}", conn->id, std::string_view{ip}, port, fd);
         send_all(fd, "WELCOME SocketServer C++20\n");
     }
 }
@@ -227,18 +222,17 @@ void SocketServerService::handle_client_readable(int fd) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
             return;
         }
-        log.warn("recv() on fd {} failed: {}", fd, std::strerror(errno));
+        log.warn("recv fd {} failed: {}", fd, std::strerror(errno));
         close_client(fd);
         return;
     }
     if (n == 0) {
-        log.info("client #{} disconnected (fd={})", maybe->id, fd);
+        log.info("client #{} gone fd={}", maybe->id, fd);
         close_client(fd);
         return;
     }
 
     buffer.resize(static_cast<std::size_t>(n));
-    // Internal latency: post-recv processing through echo/order response send.
     {
         ScopedLatencyTimer timer;
         log.debug("client #{} sent {} bytes", maybe->id, n);

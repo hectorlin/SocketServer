@@ -11,7 +11,6 @@
 
 namespace services {
 
-/// TCP echo-capable socket server driven by a background accept/read loop.
 class SocketServerService final : public core::IService,
                                   public core::Singleton<SocketServerService> {
     friend class core::Singleton<SocketServerService>;
@@ -25,9 +24,7 @@ public:
     void shutdown() override;
     [[nodiscard]] bool is_running() const noexcept override;
 
-    /// Non-blocking: starts the I/O thread after bind/listen succeed.
     bool start();
-
     void stop();
 
     [[nodiscard]] int listen_fd() const noexcept { return listen_fd_; }

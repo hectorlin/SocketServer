@@ -55,7 +55,6 @@ int main(int argc, char* argv[]) {
 
     auto& locator = ServiceLocator::instance();
 
-    // Registration order = init order; shutdown is reverse.
     locator.register_service<LoggerService>();
     locator.register_service<ConfigService>();
     locator.register_service<LatencyService>();
@@ -69,13 +68,12 @@ int main(int argc, char* argv[]) {
     auto& logger = locator.get<LoggerService>();
     logger.set_level(LogLevel::Info);
 
-    // Pre-size hot-path containers before init to avoid rehash/realloc spikes.
     locator.get<LatencyService>().set_capacity(config.server().latency_capacity);
     locator.get<OrderService>().set_capacity(config.server().order_capacity);
     locator.get<OrderService>().set_store_orders(config.server().store_orders);
 
     if (!locator.init_all()) {
-        std::cerr << "Failed to initialize services\n";
+        std::cerr << "Service init failed\n";
         locator.shutdown_all();
         return EXIT_FAILURE;
     }
@@ -111,14 +109,13 @@ int main(int argc, char* argv[]) {
 
     auto& server = locator.get<SocketServerService>();
     if (!server.start()) {
-        logger.error("Failed to start SocketServerService");
+        logger.error("SocketServerService start failed");
         locator.shutdown_all();
         return EXIT_FAILURE;
     }
 
-    logger.info("Server running — press Ctrl+C to stop");
-    logger.info("ProcessOrder frame size={} bytes (magic ORD1)",
-                kProcessOrderSize);
+    logger.info("Running (Ctrl+C to stop)");
+    logger.info("ProcessOrder {}B (magic ORD1)", kProcessOrderSize);
     logger.info("capacity order={} latency={} store_orders={}",
                 config.server().order_capacity, config.server().latency_capacity,
                 config.server().store_orders);
@@ -127,7 +124,7 @@ int main(int argc, char* argv[]) {
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
     }
 
-    logger.info("Shutdown requested");
+    logger.info("Shutting down");
     logger.info("orders accepted={} rejected={} stored={}",
                 orders.accepted_count(), orders.rejected_count(), orders.count());
 
@@ -139,9 +136,9 @@ int main(int argc, char* argv[]) {
         report.samples, report.min_us, report.p50_us, report.p90_us,
         report.p99_us, report.max_us, report.mean_us);
     if (!latency.write_json("latency_report.json")) {
-        logger.warn("failed to write latency_report.json");
+        logger.warn("write latency_report.json failed");
     } else {
-        logger.info("wrote latency_report.json ({} samples)", report.samples);
+        logger.info("latency_report.json ({} samples)", report.samples);
     }
 
     locator.shutdown_all();

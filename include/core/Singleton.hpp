@@ -5,8 +5,6 @@
 
 namespace core {
 
-/// CRTP Meyer's singleton — thread-safe since C++11.
-/// Derived types should make constructors private/protected and friend Singleton.
 template <typename T>
 class Singleton {
 public:
@@ -25,7 +23,6 @@ protected:
     ~Singleton() = default;
 };
 
-/// Concept: type that exposes a static instance() returning T&.
 template <typename T>
 concept SingletonLike = requires {
     { T::instance() } -> std::same_as<T&>;

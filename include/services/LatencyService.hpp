@@ -11,7 +11,6 @@
 #include <mutex>
 #include <numeric>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace services {
@@ -27,7 +26,6 @@ struct LatencyReport {
     double stddev_us{0};
 };
 
-/// Collects server-side handle latency (recv → echo send complete).
 class LatencyService final : public core::IService,
                              public core::Singleton<LatencyService> {
     friend class core::Singleton<LatencyService>;
@@ -58,7 +56,6 @@ public:
             return;
         }
         std::scoped_lock lock(mutex_);
-        // Avoid realloc spikes: drop once capacity is reached.
         if (samples_.size() >= samples_.capacity()) {
             return;
         }
@@ -93,7 +90,6 @@ public:
         return r;
     }
 
-    /// Histogram buckets in microseconds: [0,10), [10,25), ... , [1000,+inf)
     [[nodiscard]] std::vector<std::pair<std::string, std::uint64_t>>
     histogram() const {
         static constexpr double edges[] = {10, 25, 50, 100, 250, 500, 1000};
@@ -132,7 +128,7 @@ public:
 
         out << "{\n";
         out << "  \"metric\": \"internal_handle_latency_us\",\n";
-        out << "  \"definition\": \"recv() return -> send_all() complete\",\n";
+        out << "  \"definition\": \"recv -> send_all complete\",\n";
         out << "  \"samples\": " << r.samples << ",\n";
         out << "  \"min_us\": " << r.min_us << ",\n";
         out << "  \"max_us\": " << r.max_us << ",\n";
@@ -180,7 +176,6 @@ private:
     bool running_{false};
 };
 
-/// RAII timer that records elapsed microseconds into LatencyService.
 class ScopedLatencyTimer {
 public:
     ScopedLatencyTimer() : start_(std::chrono::steady_clock::now()) {}

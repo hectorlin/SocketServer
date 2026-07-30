@@ -14,7 +14,6 @@ namespace core {
 template <typename T>
 concept ServiceType = std::derived_from<T, IService> && SingletonLike<T>;
 
-/// Central registry that owns the start/stop order of singleton services.
 class ServiceLocator final : public Singleton<ServiceLocator> {
     friend class Singleton<ServiceLocator>;
 
@@ -42,7 +41,6 @@ public:
         return it == registry_.end() ? nullptr : it->second;
     }
 
-    /// Init services in registration order.
     bool init_all() {
         std::scoped_lock lock(mutex_);
         for (auto* svc : order_) {
@@ -53,7 +51,6 @@ public:
         return true;
     }
 
-    /// Shutdown in reverse registration order.
     void shutdown_all() {
         std::scoped_lock lock(mutex_);
         for (auto it = order_.rbegin(); it != order_.rend(); ++it) {

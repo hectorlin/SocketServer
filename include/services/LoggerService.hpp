@@ -25,7 +25,7 @@ public:
 
     bool init() override {
         running_ = true;
-        info("LoggerService initialized");
+        info("initialized");
         return true;
     }
 
@@ -33,7 +33,7 @@ public:
         if (!running_) {
             return;
         }
-        info("LoggerService shutting down");
+        info("shutting down");
         running_ = false;
     }
 
