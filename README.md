@@ -9,9 +9,41 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ```
 
-Binaries: `build/socket_server`, `build/socket_client`
+Binaries: `build/socket_server`, `build/socket_client`, `build/server_interface`
 
-## Run server
+## gRPC-style interface server
+
+Single-file service layer (`src/server_interface.cpp`):
+
+- `rpc::Status` / `ServerContext` / `Service` / `ServerBuilder` / `Server`
+- `order.OrderService`: `Process` / `Get` / `Ping`
+- Internal latency: dispatch → `send_all` complete
+
+```bash
+./build/server_interface [--host 0.0.0.0] [--port 50051] \
+  [--order-capacity 131072] [--no-store-orders]
+```
+
+| Flag | Default | Notes |
+|------|---------|-------|
+| `--host` | `0.0.0.0` | Bind address |
+| `--port` | `50051` | Listen port |
+| `--order-capacity` | `131072` | Pre-reserve order map |
+| `--no-store-orders` | | Skip order storage |
+
+Wire frame (`RPC1`): 14B header + payload. Methods: Process=1, Get=2, Ping=3.
+
+Stop with `Ctrl+C`. Shutdown prints order counters + internal latency, writes `server_interface_internal_latency.json`.
+
+### Internal latency (example, 100k Process, `--no-store-orders`)
+
+| Metric | p50 | p99 | mean | max |
+|--------|-----|-----|------|-----|
+| Internal handle (µs) | 2.79 | 7.04 | 2.99 | 205.04 |
+
+Definition: RPC method dispatch → response `send_all()` complete.
+
+## Run `socket_server`
 
 ```bash
 ./build/socket_server \
@@ -53,7 +85,7 @@ Binary frames: magic **`ORD1`** (`0x3144524F`), exact size **256**.
 
 Accept rules: non-empty symbol, `order_id != 0`, `quantity > 0`, valid side; limit orders need `price > 0`.
 
-## Benchmark client
+## Benchmark `socket_client`
 
 ```bash
 # terminal 1

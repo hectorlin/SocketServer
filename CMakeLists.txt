@@ -33,4 +33,15 @@ target_compile_options(socket_client PRIVATE
     -Werror=return-type
 )
 
-install(TARGETS socket_server socket_client RUNTIME DESTINATION bin)
+add_executable(server_interface
+    src/server_interface.cpp
+)
+
+target_compile_options(server_interface PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Werror=return-type
+)
+
+install(TARGETS socket_server socket_client server_interface RUNTIME DESTINATION bin)

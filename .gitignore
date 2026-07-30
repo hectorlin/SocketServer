@@ -10,3 +10,5 @@ build/
 /cmake-build-*/
 latency_report.json
 client_latency_report.json
+server_interface_latency_report.json
+server_interface_internal_latency.json
