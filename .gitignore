@@ -1,0 +1,10 @@
+/build/
+/.cache/
+/compile_commands.json
+*.o
+*.a
+*.dylib
+.DS_Store
+.idea/
+.vscode/
+/cmake-build-*/
